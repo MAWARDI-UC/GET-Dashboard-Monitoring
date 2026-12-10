@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GET Tooth Bucket — All-Site Monitoring Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              900: '#142636',
+              800: '#1F3A52',
+              700: '#2A4D6D',
+              100: '#E8EFF5',
+              50: '#F4F8FB'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- TOP HEADER -->
+  <header class="bg-navy-800 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h8l10 5-10 5H3V7z" />
+            <circle cx="7" cy="12" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">GET TOOTH BUCKET — ALL-SITE DASHBOARD</h1>
+          <p id="sync-status-text" class="text-xs text-slate-300">Menghubungkan ke Google Sheets REKAP PENGUKURAN TOOTH BUCKET...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openApiConfigModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-white/15 transition">
+          Link Sheet
+        </button>
+        <button type="button" id="btn-refresh" onclick="fetchDashboardData()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition">
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Refresh Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- FILTER BAR -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div>
+          <label for="flt-site" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Filter Site</label>
+          <select id="flt-site" onchange="applyFiltersAndRender()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+            <option value="ALL">Semua Site (All-Site)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="flt-model" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Model Unit</label>
+          <select id="flt-model" onchange="applyFiltersAndRender()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+            <option value="ALL">Semua Model</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="flt-merk" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Merk Tooth</label>
+          <select id="flt-merk" onchange="applyFiltersAndRender()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+            <option value="ALL">Semua Merk</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="flt-status" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status Backlog</label>
+          <select id="flt-status" onchange="applyFiltersAndRender()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+            <option value="ALL">Semua Kondisi</option>
+            <option value="GANTI">Ada Ganti Segera (&ge;1)</option>
+            <option value="WARNING">Ada Warning (&ge;1)</option>
+            <option value="AMAN">Semua Aman</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="flt-search" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari Unit / Lokasi</label>
+          <input id="flt-search" type="text" oninput="applyFiltersAndRender()" placeholder="Kode unit, pit, inspector..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-navy-50 px-3 py-2 rounded-xl border border-navy-800/15">
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-navy-900 cursor-pointer select-none">
+            <input id="chk-latest-only" type="checkbox" checked onchange="applyFiltersAndRender()" class="rounded text-navy-800 w-4 h-4" />
+            <span>Inspeksi Terakhir/Unit</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI SUMMARY CARDS -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Unit / Inspeksi</span>
+        <div id="kpi-total-units" class="text-2xl font-extrabold text-navy-900 mt-1">0</div>
+        <span id="kpi-total-sites" class="text-xs text-slate-500 mt-1 block">0 Site aktif</span>
+      </div>
+
+      <div class="bg-rose-50 rounded-2xl p-4 shadow-sm border border-rose-200">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700 block">Tooth Ganti Segera</span>
+        <div id="kpi-ganti" class="text-2xl font-extrabold text-rose-700 mt-1">0</div>
+        <span id="kpi-ganti-units" class="text-xs text-rose-700/80 mt-1 block">Pada 0 unit kritis</span>
+      </div>
+
+      <div class="bg-amber-50 rounded-2xl p-4 shadow-sm border border-amber-200">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 block">Tooth Warning</span>
+        <div id="kpi-warning" class="text-2xl font-extrabold text-amber-700 mt-1">0</div>
+        <span class="text-xs text-amber-700/80 mt-1 block">Siapkan stok part</span>
+      </div>
+
+      <div class="bg-emerald-50 rounded-2xl p-4 shadow-sm border border-emerald-200">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">Tooth Aman</span>
+        <div id="kpi-aman" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+        <span class="text-xs text-emerald-700/80 mt-1 block">Kondisi operasi normal</span>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 col-span-2 lg:col-span-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Rata-Rata Keausan</span>
+        <div id="kpi-avg-wear" class="text-2xl font-extrabold text-slate-800 mt-1">0,0%</div>
+        <span id="kpi-avg-rate" class="text-xs text-slate-500 mt-1 block">Avg Rate: 0,00 mm/100HM</span>
+      </div>
+    </section>
+
+    <!-- RINGKASAN PER SITE & PERFORMA MERK TOOTH -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Breakdown Per Site -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">Ringkasan Backlog Per Site</h2>
+            <p class="text-[11px] text-slate-500">Klik baris site untuk memfilter unit di site tersebut</p>
+          </div>
+          <span class="text-[11px] font-semibold text-navy-800 bg-navy-50 px-2.5 py-1 rounded-full">All-Site Overview</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                <th class="py-2 pr-2">Site</th>
+                <th class="py-2 px-2 text-center">Unit</th>
+                <th class="py-2 px-2 text-center text-rose-600">Ganti</th>
+                <th class="py-2 px-2 text-center text-amber-600">Warn</th>
+                <th class="py-2 px-2 text-center text-emerald-600">Aman</th>
+                <th class="py-2 pl-2 text-right">Avg Aus</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-site-summary" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400">Memuat ringkasan site...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Perbandingan Performa Merk Tooth -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">Benchmark Performa Merk Tooth</h2>
+            <p class="text-[11px] text-slate-500">Perbandingan laju keausan (mm/100HM) antar merk</p>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500">Wear Rate</span>
+        </div>
+        <div id="merk-benchmark-container" class="space-y-3">
+          <p class="py-6 text-center text-xs text-slate-400">Memuat data merk tooth...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABEL MONITORING UNIT & INSPEKSI -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">Daftar Monitoring Unit &amp; Jadwal Penggantian</h2>
+          <p id="table-count-label" class="text-[11px] text-slate-500">Menampilkan 0 data inspeksi</p>
+        </div>
+        <button type="button" onclick="exportFilteredCSV()" class="bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+          Export CSV Rekap
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs whitespace-nowrap">
+          <thead>
+            <tr class="bg-slate-50 border-y border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+              <th class="py-2.5 px-3">Site</th>
+              <th class="py-2.5 px-3">Kode Unit</th>
+              <th class="py-2.5 px-3">Model</th>
+              <th class="py-2.5 px-3">Merk Tooth</th>
+              <th class="py-2.5 px-3">Part No</th>
+              <th class="py-2.5 px-3">Tgl Inspeksi</th>
+              <th class="py-2.5 px-3 text-right">HM Pakai</th>
+              <th class="py-2.5 px-3 text-right">Avg Aus</th>
+              <th class="py-2.5 px-3 text-right">Sisa HM Kritis</th>
+              <th class="py-2.5 px-3 text-center">Status (G / W / A)</th>
+              <th class="py-2.5 px-3">Inspector</th>
+              <th class="py-2.5 px-3 text-center">Detail</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-inspections" class="divide-y divide-slate-100">
+            <tr><td colspan="12" class="py-8 text-center text-slate-400">Mengambil data dari Google Sheets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DETAIL PER TOOTH (#1 - #8) -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span id="modal-detail-site" class="text-[11px] font-extrabold uppercase tracking-wider text-navy-800 bg-navy-50 px-2.5 py-0.5 rounded-full">SITE</span>
+          <h3 id="modal-detail-title" class="text-base font-extrabold text-slate-900 mt-1">Detail Pengukuran Tooth Unit</h3>
+          <p id="modal-detail-sub" class="text-xs text-slate-500">Model • Merk • Tanggal</p>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs whitespace-nowrap">
+          <thead>
+            <tr class="bg-slate-50 border-y border-slate-200 text-[11px] uppercase text-slate-500">
+              <th class="py-2 px-2.5">No</th>
+              <th class="py-2 px-2.5">Posisi</th>
+              <th class="py-2 px-2.5 text-right">Std (mm)</th>
+              <th class="py-2 px-2.5 text-right">Limit (mm)</th>
+              <th class="py-2 px-2.5 text-right">Aktual (mm)</th>
+              <th class="py-2 px-2.5 text-right">Aus (%)</th>
+              <th class="py-2 px-2.5 text-right">Est. Sisa HM</th>
+              <th class="py-2 px-2.5">Pin / Adapter</th>
+              <th class="py-2 px-2.5">Status</th>
+              <th class="py-2 px-2.5">Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="modal-detail-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN LINK GOOGLE SHEETS -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Konfigurasi Link Google Sheets</h3>
+        <button type="button" onclick="closeApiConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Tempel link Google Sheets rekapan (pastikan akses <strong>Bagikan / Share</strong> diset ke <strong>Siapa saja yang memiliki link dapat melihat</strong>).
+      </p>
+      <div>
+        <label for="inp-gas-url" class="block text-xs font-bold text-slate-700 mb-1">Link Google Sheets</label>
+        <input id="inp-gas-url" type="url" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeApiConfigModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+        <button type="button" onclick="saveApiUrl()" class="py-2.5 rounded-xl bg-navy-800 text-white font-bold text-xs">Simpan &amp; Muat Ulang</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1ha9bLWQxCIvmT6Qa2HLaulszkPYmpaO8psSFZzfdCFQ/edit?gid=955211375#gid=955211375';
+    const SHEET_STORAGE_KEY = 'tooth_dashboard_sheet_url_v2';
+
+    let sheetUrl = localStorage.getItem(SHEET_STORAGE_KEY) || DEFAULT_SHEET_URL;
+    let rawHeaders = [];
+    let rawDetails = [];
+    let filteredRows = [];
+
+    function extractSpreadsheetId(urlOrId) {
+      const m = String(urlOrId || '').match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return m ? m[1] : String(urlOrId || '').trim();
+    }
+
+    function fmtNum(val, dec = 1) {
+      const n = Number(val);
+      if (val === '' || val === null || val === undefined || isNaN(n)) return '-';
+      return n.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtDate(raw) {
+      if (!raw) return '-';
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeHeaderRow(r, idx) {
+      return {
+        _idx: idx,
+        timestamp: r['Timestamp'] || '',
+        site: String(r['Site'] || 'Tanpa Site').trim(),
+        kodeUnit: String(r['Kode Unit'] || '-').trim(),
+        model: String(r['Model'] || '-').trim(),
+        merkTooth: String(r['Merk Tooth'] || 'OEM').trim(),
+        tanggal: fmtDate(r['Tanggal Inspeksi']),
+        lokasi: String(r['Lokasi'] || '-').trim(),
+        hmSaatIni: Number(r['HM Saat Ini']) || 0,
+        hmPasang: Number(r['HM Pasang']) || 0,
+        hmTerpakai: Number(r['HM Terpakai']) || 0,
+        partNo: String(r['Part No'] || '-').trim(),
+        stdMm: Number(r['Std (mm)']) || 0,
+        limitPct: Number(r['Limit (%)']) || 0,
+        avgKeausan: Number(r['Avg Keausan (%)']) || 0,
+        avgWearRate: Number(r['Avg Wear Rate']) || 0,
+        sisaHmKritis: Number(r['Sisa HM Terkritis']) || 0,
+        ganti: Number(r['Ganti Segera']) || 0,
+        warning: Number(r['Warning']) || 0,
+        aman: Number(r['Aman']) || 0,
+        inspector: String(r['Inspector'] || '-').trim()
+      };
+    }
+
+    /**
+     * Parsing nilai tanggal dari Google Visualization gviz (termasuk format Date(2026,11,7,14,27,36))
+     */
+    function parseGvizCell(cell) {
+      if (!cell || cell.v === null || cell.v === undefined) return '';
+      const v = cell.v;
+      if (typeof v === 'string' && v.startsWith('Date(')) {
+        const parts = v.slice(5, -1).split(',').map(Number);
+        const d = new Date(parts[0], parts[1] || 0, parts[2] || 1, parts[3] || 0, parts[4] || 0, parts[5] || 0);
+        return isNaN(d.getTime()) ? (cell.f || v) : d.toISOString();
+      }
+      return v;
+    }
+
+    /**
+     * Ambil satu tab sheet langsung dari Google Sheets via gviz JSONP (bebas CORS untuk GitHub Pages)
+     */
+    function fetchSheetTabGviz(spreadsheetId, sheetName, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gviz_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error(`Timeout membaca sheet ${sheetName}`));
+        }, timeoutMs);
+
+        window[cbName] = (resp) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+
+          if (!resp || resp.status === 'error' || !resp.table) {
+            reject(new Error(`Sheet "${sheetName}" tidak dapat diakses. Pastikan akses Share diset ke "Siapa saja memiliki link".`));
+            return;
+          }
+
+          const cols = (resp.table.cols || []).map(c => String(c.label || '').trim());
+          const rows = (resp.table.rows || []).map(row => {
+            const obj = {};
+            (row.c || []).forEach((cell, idx) => {
+              const key = cols[idx];
+              if (key) obj[key] = parseGvizCell(cell);
+            });
+            return obj;
+          }).filter(obj => Object.values(obj).some(v => v !== '' && v !== null));
+
+          resolve(rows);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error(`Gagal memuat sheet "${sheetName}". Cek izin Share Google Sheets.`));
+        };
+
+        const encodedSheet = encodeURIComponent(sheetName);
+        script.src = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=${encodedSheet}&headers=1&tqx=out:json;responseHandler:${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchDashboardData() {
+      const statusEl = document.getElementById('sync-status-text');
+      const iconEl = document.getElementById('refresh-icon');
+      const ssId = extractSpreadsheetId(sheetUrl);
+
+      statusEl.textContent = 'Mengambil data terbaru dari REKAP_HEADER & DETAIL_TOOTH...';
+      iconEl.classList.add('animate-spin');
+
+      try {
+        const [headerRows, detailRows] = await Promise.all([
+          fetchSheetTabGviz(ssId, 'REKAP_HEADER'),
+          fetchSheetTabGviz(ssId, 'DETAIL_TOOTH').catch(() => [])
+        ]);
+
+        rawHeaders = headerRows.map(normalizeHeaderRow);
+        rawDetails = detailRows;
+
+        populateFilterDropdowns();
+        applyFiltersAndRender();
+
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.textContent = `Terhubung ke Google Sheets • Update pukul ${nowStr} (${rawHeaders.length} record inspeksi)`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Gagal memuat Google Sheets: ${err.message}`;
+        document.getElementById('tbody-inspections').innerHTML = `
+          <tr>
+            <td colspan="12" class="py-8 text-center text-rose-700 font-semibold">
+              Belum dapat menarik data dari Google Sheets.<br/>
+              <span class="text-xs font-normal text-slate-600">Buka Google Sheets Anda &rarr; klik tombol biru <strong>Bagikan (Share)</strong> di kanan atas &rarr; ubah Akses Umum menjadi <strong>Siapa saja yang memiliki link (Pelihat / Viewer)</strong>, lalu klik <strong>Refresh Data</strong>.</span>
+            </td>
+          </tr>
+        `;
+      } finally {
+        iconEl.classList.remove('animate-spin');
+      }
+    }
+
+    function populateFilterDropdowns() {
+      const sites = [...new Set(rawHeaders.map(r => r.site).filter(Boolean))].sort();
+      const models = [...new Set(rawHeaders.map(r => r.model).filter(Boolean))].sort();
+      const merks = [...new Set(rawHeaders.map(r => r.merkTooth).filter(Boolean))].sort();
+
+      fillSelect('flt-site', 'Semua Site (All-Site)', sites);
+      fillSelect('flt-model', 'Semua Model', models);
+      fillSelect('flt-merk', 'Semua Merk', merks);
+    }
+
+    function fillSelect(id, defaultLabel, items) {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">${defaultLabel}</option>`;
+      items.forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      });
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function applyFiltersAndRender() {
+      const siteVal = document.getElementById('flt-site').value;
+      const modelVal = document.getElementById('flt-model').value;
+      const merkVal = document.getElementById('flt-merk').value;
+      const statusVal = document.getElementById('flt-status').value;
+      const searchVal = document.getElementById('flt-search').value.trim().toLowerCase();
+      const latestOnly = document.getElementById('chk-latest-only').checked;
+
+      // Urutkan terbaru di atas
+      let rows = [...rawHeaders].sort((a, b) => new Date(b.timestamp || b.tanggal) - new Date(a.timestamp || a.tanggal));
+
+      if (latestOnly) {
+        const seenUnits = new Set();
+        rows = rows.filter(r => {
+          const key = `${r.site}__${r.kodeUnit}`.toLowerCase();
+          if (seenUnits.has(key)) return false;
+          seenUnits.add(key);
+          return true;
+        });
+      }
+
+      filteredRows = rows.filter(r => {
+        if (siteVal !== 'ALL' && r.site !== siteVal) return false;
+        if (modelVal !== 'ALL' && r.model !== modelVal) return false;
+        if (merkVal !== 'ALL' && r.merkTooth !== merkVal) return false;
+        if (statusVal === 'GANTI' && r.ganti <= 0) return false;
+        if (statusVal === 'WARNING' && r.warning <= 0) return false;
+        if (statusVal === 'AMAN' && (r.ganti > 0 || r.warning > 0)) return false;
+        if (searchVal) {
+          const hay = `${r.site} ${r.kodeUnit} ${r.model} ${r.merkTooth} ${r.lokasi} ${r.inspector}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      renderKPIs(filteredRows);
+      renderSiteSummary(rows);
+      renderMerkBenchmark(filteredRows);
+      renderInspectionTable(filteredRows);
+    }
+
+    function renderKPIs(rows) {
+      const uniqueSites = new Set(rows.map(r => r.site));
+      let totalGanti = 0;
+      let totalWarn = 0;
+      let totalAman = 0;
+      let unitsWithGanti = 0;
+      let sumWear = 0;
+      let sumRate = 0;
+
+      rows.forEach(r => {
+        totalGanti += r.ganti;
+        totalWarn += r.warning;
+        totalAman += r.aman;
+        if (r.ganti > 0) unitsWithGanti++;
+        sumWear += r.avgKeausan;
+        sumRate += r.avgWearRate;
+      });
+
+      const n = rows.length;
+      document.getElementById('kpi-total-units').textContent = n;
+      document.getElementById('kpi-total-sites').textContent = `${uniqueSites.size} Site aktif`;
+      document.getElementById('kpi-ganti').textContent = totalGanti;
+      document.getElementById('kpi-ganti-units').textContent = `Pada ${unitsWithGanti} unit kritis`;
+      document.getElementById('kpi-warning').textContent = totalWarn;
+      document.getElementById('kpi-aman').textContent = totalAman;
+      document.getElementById('kpi-avg-wear').textContent = `${fmtNum(n > 0 ? sumWear / n : 0, 1)}%`;
+      document.getElementById('kpi-avg-rate').textContent = `Avg Rate: ${fmtNum(n > 0 ? sumRate / n : 0, 2)} mm/100HM`;
+    }
+
+    function renderSiteSummary(allLatestRows) {
+      const tbody = document.getElementById('tbody-site-summary');
+      if (allLatestRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data rekapan</td></tr>`;
+        return;
+      }
+
+      const map = {};
+      allLatestRows.forEach(r => {
+        if (!map[r.site]) {
+          map[r.site] = { site: r.site, units: 0, ganti: 0, warn: 0, aman: 0, wearSum: 0 };
+        }
+        map[r.site].units++;
+        map[r.site].ganti += r.ganti;
+        map[r.site].warn += r.warning;
+        map[r.site].aman += r.aman;
+        map[r.site].wearSum += r.avgKeausan;
+      });
+
+      const list = Object.values(map).sort((a, b) => b.ganti - a.ganti || b.warn - a.warn);
+      tbody.innerHTML = list.map(s => `
+        <tr onclick="quickFilterSite('${s.site.replace(/'/g, "\\'")}')" class="hover:bg-navy-50 cursor-pointer transition">
+          <td class="py-2.5 pr-2 font-extrabold text-navy-900">${s.site}</td>
+          <td class="py-2.5 px-2 text-center font-bold">${s.units}</td>
+          <td class="py-2.5 px-2 text-center font-extrabold text-rose-600">${s.ganti}</td>
+          <td class="py-2.5 px-2 text-center font-bold text-amber-600">${s.warn}</td>
+          <td class="py-2.5 px-2 text-center font-bold text-emerald-600">${s.aman}</td>
+          <td class="py-2.5 pl-2 text-right font-semibold">${fmtNum(s.wearSum / s.units, 1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function quickFilterSite(siteName) {
+      const sel = document.getElementById('flt-site');
+      sel.value = sel.value === siteName ? 'ALL' : siteName;
+      applyFiltersAndRender();
+    }
+
+    function renderMerkBenchmark(rows) {
+      const box = document.getElementById('merk-benchmark-container');
+      if (rows.length === 0) {
+        box.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">Tidak ada data untuk filter terpilih</p>`;
+        return;
+      }
+
+      const map = {};
+      rows.forEach(r => {
+        const key = r.merkTooth || 'OEM';
+        if (!map[key]) map[key] = { merk: key, count: 0, rateSum: 0, wearSum: 0 };
+        map[key].count++;
+        map[key].rateSum += r.avgWearRate;
+        map[key].wearSum += r.avgKeausan;
+      });
+
+      const list = Object.values(map)
+        .map(m => ({ ...m, avgRate: m.rateSum / m.count, avgWear: m.wearSum / m.count }))
+        .sort((a, b) => a.avgRate - b.avgRate);
+
+      const maxRate = Math.max(1, ...list.map(x => x.avgRate));
+
+      box.innerHTML = list.map(m => {
+        const pctWidth = Math.min(100, Math.round((m.avgRate / maxRate) * 100));
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-extrabold text-slate-800">${m.merk} <span class="font-normal text-slate-400">(${m.count} unit)</span></span>
+              <span class="font-bold text-navy-800">${fmtNum(m.avgRate, 2)} mm/100HM • Avg Aus ${fmtNum(m.avgWear, 1)}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-navy-800 rounded-full" style="width: ${pctWidth}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInspectionTable(rows) {
+      const tbody = document.getElementById('tbody-inspections');
+      document.getElementById('table-count-label').textContent = `Menampilkan ${rows.length} data inspeksi`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">Tidak ada data yang cocok dengan filter saat ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const sisaColor = r.sisaHmKritis <= 50 ? 'text-rose-700 font-extrabold' : 'text-slate-700 font-semibold';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-extrabold text-navy-900">${r.site}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.kodeUnit}</td>
+            <td class="py-2.5 px-3 text-slate-700">${r.model}</td>
+            <td class="py-2.5 px-3"><span class="bg-navy-50 text-navy-900 border border-navy-800/15 font-bold px-2 py-0.5 rounded-md">${r.merkTooth}</span></td>
+            <td class="py-2.5 px-3 font-mono text-slate-600">${r.partNo}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.tanggal}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${fmtNum(r.hmTerpakai, 0)} HM</td>
+            <td class="py-2.5 px-3 text-right font-bold">${fmtNum(r.avgKeausan, 1)}%</td>
+            <td class="py-2.5 px-3 text-right ${sisaColor}">${fmtNum(r.sisaHmKritis, 0)} HM</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="inline-flex items-center gap-1 font-extrabold">
+                <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">${r.ganti}</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">${r.warning}</span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${r.aman}</span>
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-600">${r.inspector}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button type="button" onclick="openDetailModal(${idx})" class="bg-navy-800 hover:bg-navy-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                Lihat Tooth
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDetailModal(filteredIdx) {
+      const header = filteredRows[filteredIdx];
+      if (!header) return;
+
+      document.getElementById('modal-detail-site').textContent = `SITE ${header.site}`;
+      document.getElementById('modal-detail-title').textContent = `${header.kodeUnit} — ${header.model} (${header.merkTooth})`;
+      document.getElementById('modal-detail-sub').textContent = `Tanggal: ${header.tanggal} • Lokasi: ${header.lokasi} • Inspector: ${header.inspector}`;
+
+      // Cocokkan detail tooth berdasarkan Kode Unit + Tanggal Inspeksi
+      const matched = rawDetails.filter(d => {
+        const dUnit = String(d['Kode Unit'] || '').trim();
+        const dDate = fmtDate(d['Tanggal Inspeksi']);
+        return dUnit === header.kodeUnit && dDate === header.tanggal;
+      });
+
+      const tbody = document.getElementById('modal-detail-tbody');
+      if (matched.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">Detail per tooth untuk inspeksi ini belum tersedia di sheet DETAIL_TOOTH.</td></tr>`;
+      } else {
+        tbody.innerHTML = matched.map(d => {
+          const st = String(d['Status'] || '').toUpperCase();
+          const badge = st.includes('GANTI')
+            ? 'bg-rose-100 text-rose-800'
+            : st.includes('WARN')
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-emerald-100 text-emerald-800';
+          return `
+            <tr>
+              <td class="py-2 px-2.5 font-extrabold">#${d['No Tooth'] || '-'}</td>
+              <td class="py-2 px-2.5 font-semibold">${d['Posisi'] || '-'}</td>
+              <td class="py-2 px-2.5 text-right">${fmtNum(d['Std (mm)'], 1)}</td>
+              <td class="py-2 px-2.5 text-right">${fmtNum(d['Limit (mm)'], 1)}</td>
+              <td class="py-2 px-2.5 text-right font-extrabold">${fmtNum(d['Aktual (mm)'], 1)}</td>
+              <td class="py-2 px-2.5 text-right font-bold">${fmtNum(d['Tingkat Keausan (%)'], 1)}%</td>
+              <td class="py-2 px-2.5 text-right font-bold text-navy-800">${fmtNum(d['Est. Sisa HM'], 0)} HM</td>
+              <td class="py-2 px-2.5 text-slate-600">${d['Pin & Retainer'] || '-'} / ${d['Adapter'] || '-'}</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge}">${st || '-'}</span></td>
+              <td class="py-2 px-2.5 text-slate-500 italic">${d['Catatan'] || '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function openApiConfigModal() {
+      document.getElementById('inp-gas-url').value = sheetUrl;
+      document.getElementById('api-modal').classList.remove('hidden');
+    }
+
+    function closeApiConfigModal() {
+      document.getElementById('api-modal').classList.add('hidden');
+    }
+
+    function saveApiUrl() {
+      const val = document.getElementById('inp-gas-url').value.trim();
+      if (val) {
+        sheetUrl = val;
+        localStorage.setItem(SHEET_STORAGE_KEY, sheetUrl);
+      }
+      closeApiConfigModal();
+      fetchDashboardData();
+    }
+
+    function exportFilteredCSV() {
+      const cols = ['Site', 'Kode Unit', 'Model', 'Merk Tooth', 'Part No', 'Tanggal Inspeksi', 'Lokasi', 'HM Terpakai', 'Avg Keausan (%)', 'Avg Wear Rate', 'Sisa HM Kritis', 'Ganti Segera', 'Warning', 'Aman', 'Inspector'];
+      const lines = [cols.join(',')];
+      filteredRows.forEach(r => {
+        const vals = [r.site, r.kodeUnit, r.model, r.merkTooth, r.partNo, r.tanggal, r.lokasi, r.hmTerpakai, r.avgKeausan, r.avgWearRate, r.sisaHmKritis, r.ganti, r.warning, r.aman, r.inspector];
+        lines.push(vals.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_All_Site_Tooth_Bucket_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('DOMContentLoaded', fetchDashboardData);
+  </script>
+</body>
+</html>
